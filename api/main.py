@@ -8,6 +8,7 @@ import asyncio
 import datetime as dt
 import hmac
 import itertools
+import json
 import logging
 import os
 
@@ -17,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from api import ai_layer, cap, detections, firms_live, impact, predictor, replay, weather
 from api import scoreboard as scoreboard_file
-from api.alerts import LANGS, Broker, pending_order, store
+from api.alerts import LANGS, Broker, pending_order, sse_message, store
 from api.schemas import (
     Alert,
     AlertApprove,
@@ -48,30 +49,39 @@ async def _start_firms_live() -> None:
     t.add_done_callback(_background.discard)
 
 
-def require_operator(x_operator_token: str | None = Header(default=None)) -> None:
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
+def require_operator(request: Request, x_operator_token: str | None = Header(default=None)) -> None:
     """Write endpoints need header X-Operator-Token == env OPERATOR_TOKEN (PROGRESS D-09).
 
-    OPERATOR_TOKEN unset or empty = dev mode: allowed, with one warning in the log.
+    OPERATOR_TOKEN unset or empty = dev mode: allowed from this machine only (loopback), so phones and
+    other devices on the Wi-Fi cannot send or cancel alerts (#1). One warning in the log.
     """
     global _dev_mode_warned
     load_config()  # loads .env once
     expected = os.environ.get("OPERATOR_TOKEN", "")
     if not expected:
         if not _dev_mode_warned:
-            log.warning("OPERATOR_TOKEN is not set: write endpoints are open (dev mode)")
+            log.warning("OPERATOR_TOKEN is not set: write endpoints are open to this machine only (dev mode)")
             _dev_mode_warned = True
+        if (request.client.host if request.client else None) not in LOOPBACK:
+            raise HTTPException(401, "OPERATOR_TOKEN is not set on the server: write calls only from the server itself")
         return
     if not x_operator_token or not hmac.compare_digest(x_operator_token.encode(), expected.encode()):
         raise HTTPException(401, "missing or wrong X-Operator-Token")
 
 
-def _sse(request: Request, broker: Broker, keep=lambda msg: True) -> StreamingResponse:
-    """Server-sent events from one broker: `hello` first, `: ping` every 15 s."""
+def _sse(request: Request, broker: Broker, keep=lambda msg: True, backlog=()) -> StreamingResponse:
+    """Server-sent events from one broker: `hello` first, then `backlog` (catch-up), `: ping` every 15 s."""
     q = broker.subscribe()
 
     async def gen():
         try:
             yield "event: hello\ndata: {}\n\n"
+            for msg in backlog:
+                if keep(msg):
+                    yield msg
             while True:
                 if await request.is_disconnected():
                     break
@@ -97,11 +107,12 @@ def _utc(t: dt.datetime | None) -> dt.datetime:
 
 @app.get("/health")
 async def health():
+    fires = replay.list_fires()   # empty when replay_passes.parquet has no rows (#12)
     return {"ok": True, "fires": len(FIRES), "phones_connected": len(store.broker.queues),
             "dashboards_connected": len(store.events.queues), "pending_alerts": store.pending_count(),
             "model_c_exported": predictor.model_c_status()[0],
             "places": "real" if impact.real_places() is not None else "stub",
-            "replay": "real" if not replay.list_fires()[0]["stub"] else "stub",
+            "replay": "stub" if not fires or fires[0]["stub"] else "real",
             "firms_live": firms_live.public_status()}
 
 
@@ -112,8 +123,10 @@ async def predict(req: PredictRequest):
         lat, lon = predictor.mask_points(req.burning, req.polygon, cfg)
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
-    if (lat < cfg["scope"]["lat_min"]).any():
-        raise HTTPException(422, f"outside scope: northern Algeria only (lat >= {cfg['scope']['lat_min']})")
+    lon_min, lat_min, lon_max, lat_max = cfg["static_raster"]["bbox"]   # northern Algeria (#14)
+    if ((lat < max(lat_min, cfg["scope"]["lat_min"])) | (lat > lat_max) | (lon < lon_min) | (lon > lon_max)).any():
+        raise HTTPException(422, f"outside scope: northern Algeria only (lat >= {cfg['scope']['lat_min']}, "
+                                 f"inside lon {lon_min}..{lon_max}, lat ..{lat_max})")
     time = _utc(req.time)
     observed = _utc(req.observed_at) if req.observed_at else time
     age = max(0, int((time - observed).total_seconds() // 60))
@@ -219,10 +232,17 @@ async def cap_xml(alert_id: str):
 
 @app.get("/alerts/stream")
 async def stream(request: Request, village_id: str | None = None):
-    """Phones: sent alerts and cancels only. Pending or rejected flags never go here."""
+    """Phones: sent alerts and cancels only. Pending or rejected flags never go here.
+
+    Every (re)connection first gets the alerts already sent (and cancelled), so a phone that was off the Wi-Fi
+    catches up (#2); the phone skips ids it has already shown."""
+    needle = f'"village_id": {json.dumps(village_id)}' if village_id else ""   # same escaping as the message (#11)
+
     def keep(msg: str) -> bool:
-        return not village_id or f'"village_id": "{village_id}"' in msg
-    return _sse(request, store.broker, keep)
+        return needle in msg
+    backlog = [sse_message("alert" if a["status"] == "sent" else "cancel", a)
+               for a in store.alerts.values() if a["status"] in ("sent", "cancelled")]
+    return _sse(request, store.broker, keep, backlog)
 
 
 @app.get("/events")

@@ -99,5 +99,7 @@ export function useLiveEvents(): { connected: boolean; state: StreamState } {
     ...Object.fromEntries(ALERT_EVENTS.map((e) => [e, onAlert])),
     // First event of every (re)connection: catch up on what was missed while down.
     hello: () => onAlert(null),
+    // The server dropped events because this dashboard fell behind: refetch everything (contract v0.9).
+    resync: () => onAlert(null),
   });
 }

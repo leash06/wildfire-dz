@@ -125,7 +125,12 @@ async def loop(cfg: dict | None = None) -> None:
         log.info("FIRMS live is off: FIRMS_MAP_KEY is not set")
         return
     while True:
-        await run_once(cfg)
+        try:
+            await run_once(cfg)
+        except Exception as e:  # noqa: BLE001 - one bad fetch must not end the loop for good (#9)
+            msg = f"{type(e).__name__}: {e}".replace(key(), "<key>")
+            log.exception("FIRMS live fetch crashed, retrying in %s min", fl["interval_min"])
+            status.update(last_error=f"{dt.datetime.now(dt.UTC):%Y-%m-%d %H:%M} UTC: {msg}")
         await asyncio.sleep(fl["interval_min"] * 60)
 
 

@@ -169,11 +169,24 @@ def test_write_endpoints_refuse_missing_or_wrong_token(headers):
 
 def test_dev_mode_when_token_unset(monkeypatch):
     monkeypatch.setenv("OPERATOR_TOKEN", "")
-    anon = TestClient(app)
+    local = TestClient(app, client=("127.0.0.1", 50000))
+    lan = TestClient(app, client=("192.168.1.23", 50000))      # a phone on the same Wi-Fi (#1)
     predict()
     fid = client.get("/alerts").json()[0]["id"]
-    assert anon.post(f"/alerts/{fid}/approve").status_code == 200
-    assert anon.post("/reset").status_code == 200
+    assert lan.post(f"/alerts/{fid}/approve").status_code == 401
+    assert lan.post("/reset").status_code == 401
+    assert local.post(f"/alerts/{fid}/approve").status_code == 200
+    assert local.post("/reset").status_code == 200
+
+
+def test_rule_withdraws_pending_flag_when_village_turns_safe():
+    s = AlertStore()
+    a = s.apply_rules("f", [village("get_ready", 90)], T, 0)[0]
+    out = s.apply_rules("f", [village("safe", None)], T, 0)          # fire moved away before approval (#5)
+    assert out == [a] and a["status"] == "rejected" and a["reject_reason"].startswith("auto:")
+    assert s.pending_count() == 0
+    b = s.apply_rules("f", [village("get_ready", 80)], T, 0)          # it comes back: flagged again
+    assert len(b) == 1 and b[0]["id"] != a["id"] and b[0]["status"] == "pending"
 
 
 # ---- auto rule on AlertStore (no HTTP) --------------------------------------------------------

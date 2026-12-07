@@ -1,7 +1,7 @@
 {
   "_owner": "Commerce. English is the master. Other languages stay EMPTY until a native speaker has written and checked them. Never paste machine translation here unchecked.",
   "_placeholders": "{village} {km} {direction} {minutes} {leave_toward} {phone}",
-  "civil_protection_phone": "[number, to confirm]",
+  "civil_protection_phone": "14",
   "checked_by": {"ary": null, "kab": null, "ar": null, "fr": null, "en": "master"},
   "language_names": {"ary": "Darija", "kab": "Taqbaylit", "ar": "العربية", "fr": "Français", "en": "English"},
   "rtl": ["ary", "ar"],
@@ -13,7 +13,7 @@
   },
   "templates": {
     "get_ready": {
-      "en": "{village}: wildfire about {km} km to the {direction}. It could reach you in about {minutes} minutes. Get ready to leave. Next update in 15 min.",
+      "en": "{village}: wildfire about {km} km to the {direction}. It could reach you in about {minutes} minutes. Get ready to leave.",
       "fr": "", "ar": "", "ary": "", "kab": ""
     },
     "leave_now": {

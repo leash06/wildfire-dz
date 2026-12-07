@@ -128,14 +128,15 @@ export default function App() {
       queryClient.invalidateQueries({ queryKey: ["alerts"] }),
     ]);
 
-  async function predict(points: LatLon[], time: string, id: string | null) {
+  // manualWind: only the demo fire uses the wind box; replays leave it out so the API uses that pass's real wind.
+  async function predict(points: LatLon[], time: string, id: string | null, manualWind = false) {
     const seq = ++predictSeq.current;
     const p = await api.predict({
       burning: points,
       time,
       observed_at: time,
       model: "auto",
-      wind: { speed_kmh: wind.speedKmh, from_deg: ((wind.fromDeg % 360) + 360) % 360 },
+      ...(manualWind ? { wind: { speed_kmh: wind.speedKmh, from_deg: ((wind.fromDeg % 360) + 360) % 360 } } : {}),
       ...(id ? { fire_id: id } : {}),
     });
     if (seq !== predictSeq.current) return;
@@ -212,7 +213,7 @@ export default function App() {
     setMode("start");
     const t = new Date().toISOString();
     try {
-      await predict([p], t, null);
+      await predict([p], t, null, true);
       setDemoStartedAt(t);
     } catch (e) {
       setInfo(errorText(e));

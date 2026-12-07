@@ -109,6 +109,7 @@ connect();                                                // connect before armi
 
 // ---------------------------------------------------------------- alert / cancel
 function onAlert(a) {
+  if (received.has(a.id)) return;                         // replayed on reconnect (catch-up): already shown
   received.add(a.id);
   last = { alert: a, cancelled: false };
   render(last);
@@ -116,8 +117,10 @@ function onAlert(a) {
   startAlarm();                                           // a new alert or an escalation restarts the alarm
 }
 
+const cancelShown = new Set();
 function onCancel(a) {
-  if (!received.has(a.id)) return;                        // never saw it: nothing to cancel on this phone
+  if (!received.has(a.id) || cancelShown.has(a.id)) return; // never saw it, or cancel already shown (catch-up replay)
+  cancelShown.add(a.id);
   stopAlarm();
   last = { alert: a, cancelled: true };
   render(last);

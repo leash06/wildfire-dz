@@ -60,6 +60,40 @@ def test_point_start_and_scope():
     r = client.post("/predict", json={"burning": [{"lat": 36.5, "lon": 3.0}], "model": "C"})
     assert r.json()["model"] == "B" and r.json()["fallback_reason"]   # fail-safe to B
     assert client.post("/predict", json={"burning": [{"lat": 30.0, "lon": 3.0}]}).status_code == 422
+    for lat, lon in [(36.8, 10.2), (35.0, -5.0), (38.5, 4.0)]:          # Tunisia, Morocco, at sea (#14)
+        assert client.post("/predict", json={"burning": [{"lat": lat, "lon": lon}]}).status_code == 422
+
+
+@pytest.mark.parametrize("polygon", [{"type": "Polygon"}, {"type": "Nope", "coordinates": []},
+                                     {"type": "Polygon", "coordinates": [[[4.1, 36.6]]]}, {"type": "Polygon", "coordinates": []}])
+def test_bad_polygon_is_422(polygon):                                     # (#13)
+    assert client.post("/predict", json={"polygon": polygon}).status_code == 422
+
+
+def test_model_c_busy_falls_back_at_once(monkeypatch):                   # (#8)
+    import threading
+
+    from api import predictor
+    slots = threading.BoundedSemaphore(1)
+    slots.acquire()                                                        # a hung run holds the only worker
+    monkeypatch.setattr(predictor, "_c_slots", slots)
+    p = client.post("/predict", json={"burning": FIRE, "model": "C"}).json()
+    assert p["model"] == "B" and "busy" in p["fallback_reason"]
+
+
+def test_health_with_empty_replay_file(monkeypatch):                     # (#12)
+    from api import replay
+    monkeypatch.setattr(replay, "list_fires", lambda: [])
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json()["replay"] == "stub"
+
+
+def test_phone_filter_matches_escaped_village_id():                      # (#11)
+    from api.alerts import sse_message
+    vid = 'stub:é"1'
+    needle = f'"village_id": {json.dumps(vid)}'
+    assert needle in sse_message("alert", {"id": "al_1", "village_id": vid})
+    assert needle not in sse_message("alert", {"id": "al_2", "village_id": "other"})
 
 
 def test_replay_and_scoreboard():

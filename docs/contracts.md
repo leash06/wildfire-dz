@@ -238,7 +238,7 @@ Each place within 15 km of the fire, most urgent first. If `fire_id` is omitted,
 `POST /alerts`, `POST /alerts/{id}/approve`, `POST /alerts/{id}/reject`, `POST /alerts/{id}/cancel` and `POST /reset`
 take a header `X-Operator-Token`, compared with the env var `OPERATOR_TOKEN` (`.env`).
 - `OPERATOR_TOKEN` set → a missing or wrong header gets **401**. The demo sets it.
-- `OPERATOR_TOKEN` unset or empty → dev mode: allowed, and the API logs one warning.
+- `OPERATOR_TOKEN` unset or empty → dev mode: allowed only from loopback (the server machine), any other client gets 401; the API logs one warning.
 
 `POST /predict` and every `GET` stay open.
 
@@ -266,7 +266,7 @@ take a header `X-Operator-Token`, compared with the env var `OPERATOR_TOKEN` (`.
   "data_age_min": 47,
   "area": {"lat": 36.66, "lon": 4.11, "radius_km": 5.0},
   "texts": {
-    "en": "Village X: LEAVE NOW toward the NE. Fire expected in about 31 minutes. Take water, ID and medicine. Call Civil Protection: [number, to confirm]."
+    "en": "Village X: LEAVE NOW toward the NE. Fire expected in about 31 minutes. Take water, ID and medicine. Call Civil Protection: 14."
   }
 }
 ```
@@ -346,7 +346,9 @@ With `status=pending` *(v0.9)* the list is the approval queue order instead: `ai
 `unlikely`, then `null`; within each group `minutes_left` ascending, `null` last; ties in creation order.
 
 ### `GET /alerts/stream?village_id=<id>`: push stream for phones (SSE)
-`text/event-stream`. Only sent alerts and cancels: a pending or rejected flag never appears here. Events:
+`text/event-stream`. Only sent alerts and cancels: a pending or rejected flag never appears here. Right after `hello`,
+every (re)connection gets the alerts already sent (`alert`) and cancelled (`cancel`), so a phone that was offline
+catches up; the phone skips ids it has already shown. Events:
 ```
 event: hello
 data: {}

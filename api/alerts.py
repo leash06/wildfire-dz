@@ -34,11 +34,16 @@ from core.config import load_config, repo_path
 log = logging.getLogger(__name__)
 
 SEV = {"safe": 0, "get_ready": 1, "leave_now": 2}
+WITHDRAWN = "auto: village no longer threatened"
 LANGS = ("ary", "kab", "ar", "fr", "en")
 
 
 def _iso(o):
     return o.isoformat() if hasattr(o, "isoformat") else str(o)
+
+
+def sse_message(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, default=_iso)}\n\n"
 
 
 class Broker:
@@ -63,7 +68,7 @@ class Broker:
         self.queues.discard(q)
 
     def publish(self, event: str, data: dict) -> None:
-        msg = f"event: {event}\ndata: {json.dumps(data, default=_iso)}\n\n"
+        msg = sse_message(event, data)
         for q in list(self.queues):
             try:
                 q.put_nowait(msg)
@@ -228,7 +233,11 @@ class AlertStore:
             pid = self.pending.get(key)
             if pid is not None:
                 p = self.alerts[pid]
-                if p["level"] in SEV and status != "safe":
+                if p["level"] in SEV and status == "safe":
+                    # the fire moved away before anyone approved: withdraw, without the operator-rejection barrier,
+                    # so the village is flagged again if the fire comes back (#5)
+                    out.append(self._withdraw(p))
+                elif p["level"] in SEV:
                     out.append(self.flag(fire_id, v, status, "ai_spread", scenario_time, data_age_min))
                 elif p["level"] == "update" and SEV[status] > SEV[sent]:
                     # the fire turned back toward a warned village: the pending update becomes a warning
@@ -270,6 +279,14 @@ class AlertStore:
         if a["level"] in SEV and SEV[a["level"]] > SEV[self.rejected_level.get(key, "safe")]:
             self.rejected_level[key] = a["level"]
         log.info("alert %s rejected: %s", a["id"], reason)
+        self.events.publish("alert_rejected", a)
+        return a
+
+    def _withdraw(self, a: dict) -> dict:
+        """Pending -> rejected by the rule itself (village no longer threatened). Not an operator rejection."""
+        a.update(status="rejected", rejected_at=_now(), reject_reason=WITHDRAWN)
+        self.pending.pop((a["fire_id"], a["village_id"]), None)
+        log.info("alert %s withdrawn: %s", a["id"], WITHDRAWN)
         self.events.publish("alert_rejected", a)
         return a
 

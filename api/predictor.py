@@ -22,6 +22,7 @@ import concurrent.futures as cf
 import datetime as dt
 import json
 import logging
+import threading
 import time as _time
 from dataclasses import dataclass
 from functools import lru_cache
@@ -42,7 +43,9 @@ from model import baselines
 log = logging.getLogger(__name__)
 
 HORIZONS = (60, 120)
-_pool = cf.ThreadPoolExecutor(max_workers=2, thread_name_prefix="model_c")
+_C_WORKERS = 2
+_pool = cf.ThreadPoolExecutor(max_workers=_C_WORKERS, thread_name_prefix="model_c")
+_c_slots = threading.BoundedSemaphore(_C_WORKERS)          # one per worker thread, held until the run ends
 _wx_cache: dict[tuple, tuple[float, pd.DataFrame]] = {}   # (lat, lon, start, end) -> (expires monotonic, hourly)
 
 
@@ -77,7 +80,13 @@ def mask_points(burning, polygon, cfg) -> tuple[np.ndarray, np.ndarray]:
     if burning:
         return np.array([p.lat for p in burning]), np.array([p.lon for p in burning])
     if polygon:
-        geom = shape(polygon)
+        try:
+            geom = shape(polygon)
+            empty = geom.is_empty
+        except Exception as e:  # noqa: BLE001 - any malformed GeoJSON is the client's error: 422, not 500 (#13)
+            raise ValueError(f"invalid polygon ({type(e).__name__}: {e})") from e
+        if empty:
+            raise ValueError("invalid polygon (empty)")
         lon0, lat0 = geom.centroid.x, geom.centroid.y
         minx, miny, maxx, maxy = geom.bounds
         x0, y0 = geo.to_xy(miny, minx, lat0, lon0)
@@ -241,11 +250,20 @@ def run_model(model: str, lat, lon, wind_kmh, wind_from, cfg, time=None) -> tupl
     if not (model == "C" or (model == "auto" and manifest(cfg).get("model_c"))):
         return base, None, grid
     timeout = float(cfg["api"]["predict_timeout_s"])
-    fut = _pool.submit(_run_c, lat, lon, time or dt.datetime.now(dt.UTC), wind_kmh, wind_from, cfg)
+    if not _c_slots.acquire(blocking=False):
+        # every worker is still busy (a timed-out run keeps its thread): do not queue behind it (#8)
+        reason = "model C busy (earlier runs still going); fail-safe to B"
+        log.warning("predict: %s", reason)
+        return "B", reason, grid
+    try:
+        fut = _pool.submit(_run_c, lat, lon, time or dt.datetime.now(dt.UTC), wind_kmh, wind_from, cfg)
+    except BaseException:
+        _c_slots.release()
+        raise
+    fut.add_done_callback(lambda _f: _c_slots.release())   # the slot frees when the run really ends
     try:
         return "C", None, merge_c(grid, fut.result(timeout=timeout))
     except cf.TimeoutError:
-        fut.cancel()
         reason = f"model C took longer than {timeout:g} s"
     except ModelCUnavailable as e:
         reason = str(e)

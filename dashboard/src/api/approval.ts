@@ -54,11 +54,16 @@ export function writeErrorText(e: unknown): { text: string; stale: boolean } {
 
 const SPREAD_FIRST = (a: Alert) => (a.level === "preventive" || a.source === "ai_risk" ? 1 : 0);
 
-/** Spread flags first by minutes left (unknown last), then preventive; oldest first on ties. */
+// Model C's opinion ranks B's flags (contract v0.9, api/alerts.py pending_order): likely, possible, unlikely, none.
+const OPINION = { likely: 0, possible: 1, unlikely: 2 } as const;
+const OPINION_RANK = (a: Alert) => (a.ai_opinion ? OPINION[a.ai_opinion] : 3);
+
+/** Spread flags first by C's opinion, then minutes left (unknown last), then preventive; oldest first on ties. */
 export function sortQueue(alerts: Alert[]): Alert[] {
   return [...alerts].sort(
     (a, b) =>
       SPREAD_FIRST(a) - SPREAD_FIRST(b) ||
+      OPINION_RANK(a) - OPINION_RANK(b) ||
       (a.minutes_left ?? Infinity) - (b.minutes_left ?? Infinity) ||
       a.created_at.localeCompare(b.created_at),
   );

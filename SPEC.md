@@ -137,7 +137,7 @@ The **shared feature builder** `core/features.py` is used by both training and t
 ## 10. Open questions
 | Question | Default until answered |
 | --- | --- |
-| Civil Protection number in the alert texts | `[number, to confirm]` |
+| Civil Protection number in the alert texts | `14` (Protection Civile emergency number) |
 | Export licence OK for a public repo? | Commerce checks before the pitch |
 | Darija and Kabyle script | Darija in Arabic script (right to left), Kabyle in Latin script |
 | Which Earth Engine layers count as "plantable" (slope, soil, land cover, protected areas)? | Owner: AI + Electronics, decided in the planting data issue |

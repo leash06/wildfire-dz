@@ -7,6 +7,7 @@ pyarrow>=15
 shapely>=2.0
 lightgbm>=4.3
 scikit-learn>=1.4
+scipy>=1.11               # api/predictor.py imports it directly (cKDTree)
 pyyaml>=6
 python-dotenv>=1.0
 httpx>=0.27

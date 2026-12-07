@@ -29,7 +29,7 @@ def client(tmp_path, monkeypatch):
     cfg = load_config()
     fake = {**cfg, "paths": {**cfg["paths"], "replay_ai": str(tmp_path / "replay_ai.parquet")}}
     monkeypatch.setattr(main, "load_config", lambda: fake)
-    c = TestClient(main.app)
+    c = TestClient(main.app, client=("127.0.0.1", 50000))   # dev mode (no token): loopback only (#1)
     c.post("/reset")
     yield c, tmp_path
     c.post("/reset")
