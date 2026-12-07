@@ -117,7 +117,9 @@ aggregates `detections.parquet` itself (`fire_map.history_cell_deg`), and withou
 | `thresholds.json` | `model.evaluate` | tuned `rate_m_per_min` for A and B, `prob` threshold per C |
 | `scoreboard.json` | `model.evaluate` | per holdout × model metrics (shape in §2, `GET /scoreboard`) |
 | `api_manifest.json` | `model.export` | what the API loads: rates for A/B and the shipped C (or `null`) |
-| `risk_today.parquet` | `model.risk` | today's risk per cell (above, v0.4) |
+| `risk_today.parquet` | `model.risk score` | today's risk per cell (above, v0.4) |
+| `risk_model.txt`, `risk_model.json` | `model.risk train` | the risk booster; json: features, validation year and AUC, level thresholds |
+| `planting.parquet` | `model.planting` | per burned 375 m cell: `lat, lon, plantable (bool), species (str, "" if not plantable), reason (str), past_fires, fire_years` (rules, #16) |
 | `replay_ai.parquet` (+ `.json`) | `model.replay_ai` | model C's zones per holdout pass: `holdout, t, lat, lon, likely_min, possible_min` (v0.6) |
 
 ---

@@ -179,6 +179,14 @@ def test_dev_mode_when_token_unset(monkeypatch):
     assert local.post("/reset").status_code == 200
 
 
+def test_render_translates_compass_words_per_language():                # (#4)
+    from api.alerts import render
+    t = render("leave_now", village("leave_now", 30))                     # leave_toward "NE"
+    assert "toward the NE" in t["en"] and "direction nord-est" in t["fr"]
+    assert "الشمال الشرقي" in t["ar"] and "الشمال الشرقي" in t["ary"] and "kab" not in t
+    assert all("{" not in s and ": 14." in s for s in t.values())
+
+
 def test_rule_withdraws_pending_flag_when_village_turns_safe():
     s = AlertStore()
     a = s.apply_rules("f", [village("get_ready", 90)], T, 0)[0]

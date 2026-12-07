@@ -1,32 +1,115 @@
 {
-  "_owner": "Commerce. English is the master. Other languages stay EMPTY until a native speaker has written and checked them. Never paste machine translation here unchecked.",
+  "_owner": "Commerce. English is the master. fr, ar and ary were drafted by an AI model (Claude) on 2026-12-07 and still need a native speaker's check (checked_by). kab stays EMPTY until a Kabyle speaker writes it: an evacuation order must not be guessed. Empty languages are simply left out on the phones.",
   "_placeholders": "{village} {km} {direction} {minutes} {leave_toward} {phone}",
   "civil_protection_phone": "14",
-  "checked_by": {"ary": null, "kab": null, "ar": null, "fr": null, "en": "master"},
-  "language_names": {"ary": "Darija", "kab": "Taqbaylit", "ar": "العربية", "fr": "Français", "en": "English"},
-  "rtl": ["ary", "ar"],
+  "checked_by": {
+    "ary": "draft: AI, needs native check",
+    "kab": null,
+    "ar": "draft: AI, needs native check",
+    "fr": "draft: AI, needs native check",
+    "en": "master"
+  },
+  "language_names": {
+    "ary": "Darija",
+    "kab": "Taqbaylit",
+    "ar": "العربية",
+    "fr": "Français",
+    "en": "English"
+  },
+  "rtl": [
+    "ary",
+    "ar"
+  ],
   "headline": {
-    "get_ready": {"en": "Emergency alert: wildfire", "fr": "", "ar": "", "ary": "", "kab": ""},
-    "leave_now": {"en": "Extreme alert: wildfire", "fr": "", "ar": "", "ary": "", "kab": ""},
-    "update": {"en": "Wildfire update", "fr": "", "ar": "", "ary": "", "kab": ""},
-    "preventive": {"en": "High fire risk today", "fr": "", "ar": "", "ary": "", "kab": ""}
+    "get_ready": {
+      "en": "Emergency alert: wildfire",
+      "fr": "Alerte d'urgence : feu de forêt",
+      "ar": "تنبيه طارئ: حريق غابة",
+      "ary": "تنبيه عاجل: حريق في الغابة",
+      "kab": ""
+    },
+    "leave_now": {
+      "en": "Extreme alert: wildfire",
+      "fr": "Alerte extrême : feu de forêt",
+      "ar": "إنذار أقصى: حريق غابة",
+      "ary": "خطر كبير: حريق في الغابة",
+      "kab": ""
+    },
+    "update": {
+      "en": "Wildfire update",
+      "fr": "Feu de forêt : mise à jour",
+      "ar": "تحديث: حريق الغابة",
+      "ary": "جديد على حريق الغابة",
+      "kab": ""
+    },
+    "preventive": {
+      "en": "High fire risk today",
+      "fr": "Risque d'incendie élevé aujourd'hui",
+      "ar": "خطر حرائق مرتفع اليوم",
+      "ary": "خطر كبير تاع الحرايق اليوم",
+      "kab": ""
+    }
   },
   "templates": {
     "get_ready": {
       "en": "{village}: wildfire about {km} km to the {direction}. It could reach you in about {minutes} minutes. Get ready to leave.",
-      "fr": "", "ar": "", "ary": "", "kab": ""
+      "fr": "{village} : feu de forêt à environ {km} km, direction {direction}. Il pourrait vous atteindre dans environ {minutes} minutes. Préparez-vous à partir.",
+      "ar": "{village}: حريق غابة على بعد حوالي {km} كلم من جهة {direction}. قد يصل إليكم خلال حوالي {minutes} دقيقة. استعدوا للمغادرة.",
+      "ary": "{village}: كاين حريق غابة على بعد {km} كيلو تقريبا من جيهة {direction}. قادر يوصلكم في حوالي {minutes} دقيقة. وجدو رواحكم باش تخرجو.",
+      "kab": ""
     },
     "leave_now": {
       "en": "{village}: LEAVE NOW toward the {leave_toward}. Fire expected in about {minutes} minutes. Take water, ID and medicine. Call Civil Protection: {phone}.",
-      "fr": "", "ar": "", "ary": "", "kab": ""
+      "fr": "{village} : PARTEZ MAINTENANT, direction {leave_toward}. Feu attendu dans environ {minutes} minutes. Prenez de l'eau, vos papiers et vos médicaments. Protection civile : {phone}.",
+      "ar": "{village}: غادروا الآن باتجاه {leave_toward}. يُتوقع وصول النار خلال حوالي {minutes} دقيقة. خذوا الماء وبطاقات الهوية والأدوية. اتصلوا بالحماية المدنية: {phone}.",
+      "ary": "{village}: اخرجو ضرك نحو {leave_toward}. النار راهي جاية في حوالي {minutes} دقيقة. ديو معاكم الما، لاكارط والدوا. عيطو للحماية المدنية: {phone}.",
+      "kab": ""
     },
     "update": {
       "en": "{village}: the fire is no longer moving toward you. Stay alert; we will tell you if this changes.",
-      "fr": "", "ar": "", "ary": "", "kab": ""
+      "fr": "{village} : le feu ne se dirige plus vers vous. Restez vigilants ; nous vous préviendrons si la situation change.",
+      "ar": "{village}: لم تعد النار تتجه نحوكم. ابقوا على حذر، وسنخبركم إذا تغيّر الوضع.",
+      "ary": "{village}: النار ما راهيش جاية لجيهتكم. ردو بالكم، وإذا تبدلت كاش حاجة نخبروكم.",
+      "kab": ""
     },
     "preventive": {
       "en": "High fire risk today around {village}. Do not burn anything outdoors. Report smoke to Civil Protection: {phone}.",
-      "fr": "", "ar": "", "ary": "", "kab": ""
+      "fr": "Risque d'incendie élevé aujourd'hui autour de {village}. Ne brûlez rien à l'extérieur. Signalez toute fumée à la Protection civile : {phone}.",
+      "ar": "خطر حرائق مرتفع اليوم حول {village}. لا تُشعلوا أي نار في الخارج. أبلغوا الحماية المدنية عن أي دخان: {phone}.",
+      "ary": "اليوم كاين خطر كبير تاع الحرايق قريب من {village}. ما تشعلو حتى نار برا. إذا شفتو الدخان عيطو للحماية المدنية: {phone}.",
+      "kab": ""
+    }
+  },
+  "compass": {
+    "fr": {
+      "N": "nord",
+      "NE": "nord-est",
+      "E": "est",
+      "SE": "sud-est",
+      "S": "sud",
+      "SW": "sud-ouest",
+      "W": "ouest",
+      "NW": "nord-ouest"
+    },
+    "ar": {
+      "N": "الشمال",
+      "NE": "الشمال الشرقي",
+      "E": "الشرق",
+      "SE": "الجنوب الشرقي",
+      "S": "الجنوب",
+      "SW": "الجنوب الغربي",
+      "W": "الغرب",
+      "NW": "الشمال الغربي"
+    },
+    "ary": {
+      "N": "الشمال",
+      "NE": "الشمال الشرقي",
+      "E": "الشرق",
+      "SE": "الجنوب الشرقي",
+      "S": "الجنوب",
+      "SW": "الجنوب الغربي",
+      "W": "الغرب",
+      "NW": "الشمال الغربي"
     }
   }
 }

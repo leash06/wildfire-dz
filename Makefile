@@ -7,7 +7,7 @@ PORT ?= 8000
 EXPORT ?= $(HOME)/Downloads/algeria-fire-map-data/detections.csv
 EXPORT_DIR ?= data/algeria-fire-map-data
 
-.PHONY: help setup dev api dashboard-dev dashboard-build test lint fmt check-columns train train-dza train-dza-nowind evaluate crossval replay-ai export model data import-export static-raster firms-live lan-ip demo-check docker-up docker-down docker-logs
+.PHONY: help setup dev api dashboard-dev dashboard-build test lint fmt check-columns train train-dza train-dza-nowind evaluate crossval replay-ai export model risk-train risk-score planting data import-export static-raster firms-live lan-ip demo-check docker-up docker-down docker-logs
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -63,6 +63,15 @@ replay-ai:       ## model C's advice on the replays (#52): zones + times next to
 
 export:          ## publish artifacts for the API (TAG=mixed to ship C)
 	$(PY) -m model.export $(if $(TAG),--tag $(TAG),)
+
+risk-train:      ## daily risk model (#27): fire starts vs random land cell-days -> model/artifacts/risk_model.*
+	$(PY) -m model.risk train
+
+risk-score:      ## today's risk per 375 m cell -> paths.risk_today (DATE=YYYY-MM-DD for another day)
+	$(PY) -m model.risk score $(if $(DATE),--date $(DATE),)
+
+planting:        ## planting suggestions on burned cells (rules, #16) -> paths.planting
+	$(PY) -m model.planting
 
 model: train train-dza train-dza-nowind evaluate crossval replay-ai   ## full model loop
 

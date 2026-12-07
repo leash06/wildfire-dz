@@ -114,7 +114,8 @@ def render(level: str, v: dict) -> dict[str, str]:
     for lang in LANGS:
         tpl = t["templates"][level].get(lang) or ""
         if tpl:  # untranslated languages are simply left out; the phone shows what exists
-            out[lang] = tpl.format(**fields)
+            words = t.get("compass", {}).get(lang, {})   # "NE" -> "nord-est", "الشمال الشرقي" (en keeps the code)
+            out[lang] = tpl.format(**fields | {k: words.get(fields[k], fields[k]) for k in ("direction", "leave_toward")})
     return out
 
 

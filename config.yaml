@@ -17,6 +17,7 @@ paths:
   artifacts: model/artifacts               # model_c.txt, thresholds.json, scoreboard.json, features.json
   alert_texts: alert/texts.json
   risk_today: model/artifacts/risk_today.parquet  # daily risk cells from model.risk (#27, docs/contracts.md); stub cells if missing
+  planting: model/artifacts/planting.parquet  # planting suggestions on burned cells (model.planting, #16)
   static_raster: data/out/static_375m.npz   # terrain + fuel per 375 m cell, northern Algeria (data/build_static_raster.py, #17)
 
 scope:
@@ -236,6 +237,47 @@ risk:                                      # today's risk layer and preventive f
       very_low: moderate
       low: moderate
       moderate: high
+risk_model:                                # model/risk.py (#27, #16): writes paths.risk_today; api/risk.py serves it
+  start_quiet_days: 7                      # a detection in a cell with none in the previous N days = a fire start
+  negatives_per_start: 10                  # random (land cell, day) pairs per fire start, over the same years
+  min_years: 3                             # train only with at least this many years of detections
+  history_cell_deg: 0.05                   # "past fires" = detections in this cell in the years before
+  land_max_water: 0.5                      # cells with more water than this are not scored
+  level_quantiles:                         # level thresholds = these score quantiles over land cells on the
+    moderate: 0.50                         # validation year's fire-season days (top 50 % / 20 % / 5 %)
+    high: 0.80
+    very_high: 0.95
+  season_months: [6, 7, 8, 9]              # "fire season" for the quantiles above
+  top_factors: 3
+  lgbm:
+    num_boost_round: 2000
+    early_stopping_rounds: 100
+    params:
+      objective: binary
+      learning_rate: 0.05
+      num_leaves: 31
+      min_data_in_leaf: 200
+      lambda_l2: 5.0
+      feature_fraction: 0.8
+      bagging_fraction: 0.8
+      bagging_freq: 1
+      verbose: -1
+  seed: 42
+
+planting:                                  # model/planting.py (#16): rules on burned cells -> planting.parquet
+  min_past_fires: 1                        # only cells that burned at least once (history cell, all years)
+  max_slope_deg: 35                        # steeper: erosion control first, no planting (rule of thumb, to confirm)
+  max_built: 0.3                           # more built-up than this: not forest land
+  max_crop: 0.5                            # mostly farmland: not for reforestation
+  max_water: 0.5
+  recurrent_fire_years: 3                  # burned in at least this many years = recurrent fires
+  cedar_min_elev_m: 1300                   # Atlas cedar zone (Aures, Djurdjura, Babors, Ouarsenis)
+  cork_min_lon: 3.0                        # humid north-east coast: cork oak country (east of ~3 E ...)
+  cork_min_lat: 36.3                       # ... and near the coast)
+  cork_max_elev_m: 1200
+# Species rules are a starting point from general Mediterranean forestry, NOT checked by the forest service (DGF):
+# confirm with them, and with the 2002 planting dataset once it is available (SPEC §10).
+
 fire_map:                                  # GET /detections and GET /history (api/detections.py, #29)
   default_hours: 168                       # /detections without `since`: the 7 days before the newest detection
   max_points: 20000                        # newest first; the response says `truncated` when more matched
